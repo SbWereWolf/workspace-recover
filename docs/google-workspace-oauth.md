@@ -2,8 +2,10 @@
 
 ## Что нужно получить
 
-`workspace-recover` использует OAuth 2.0 от имени оператора для Google Drive и
-Gmail. Требуются OAuth client credentials типа **Desktop app** и один локально
+`workspace-recover` использует OAuth 2.0 от имени оператора для Google
+Drive и
+Gmail. Требуются OAuth client credentials типа **Desktop app** и один
+локально
 сохранённый refresh token.
 
 Инструмент запрашивает scopes:
@@ -14,16 +16,20 @@ https://www.googleapis.com/auth/gmail.readonly
 https://www.googleapis.com/auth/gmail.send
 ```
 
-Полный Drive scope нужен текущему provider для чтения существующих backup files
+Полный Drive scope нужен текущему provider для чтения существующих
+backup files
 и
-записи в заданную Drive folder без отдельного Google Picker. Gmail readonly
+записи в заданную Drive folder без отдельного Google Picker. Gmail
+readonly
 нужен
 для чтения handoff, Gmail send — для отправки handoff.
 
 Google относит полный Drive и `gmail.readonly` к restricted scopes, а
-`gmail.send` — к sensitive scope. Для локального/private use это влияет на
+`gmail.send` — к sensitive scope. Для локального/private use это
+влияет на
 consent
-screen и test-user настройки; публичный продукт должен отдельно пройти требуемую
+screen и test-user настройки; публичный продукт должен отдельно пройти
+требуемую
 Google verification/security процедуру.
 
 Официальные справки:
@@ -34,16 +40,20 @@ Google verification/security процедуру.
 
 ## Подготовка в Google Cloud Console
 
-1. Создайте отдельный Google Cloud project или выберите существующий проект,
+1. Создайте отдельный Google Cloud project или выберите существующий
+   проект,
    предназначенный для `workspace-recover`.
 2. Включите **Google Drive API** и **Gmail API**.
 3. Настройте OAuth consent screen / Google Auth Platform:
    - укажите название приложения;
    - выберите Audience;
-   - для режима Testing добавьте Google account оператора в Test users;
+   - для режима Testing добавьте Google account оператора в Test
+     users;
    - добавьте scopes, перечисленные выше.
-4. Откройте Google Auth Platform → Clients (либо Credentials) и создайте **OAuth client ID** типа **Desktop app**.
-5. Скачайте client JSON. Не добавляйте его в repository, backup или handoff.
+4. Откройте Google Auth Platform → Clients (либо Credentials) и
+   создайте **OAuth client ID** типа **Desktop app**.
+5. Скачайте client JSON. Не добавляйте его в repository, backup или
+   handoff.
 
 ## Куда положить client credentials
 
@@ -67,14 +77,18 @@ workspace-recover auth google-workspace \
 $WORKSPACE_RECOVER_CONFIG_DIR/google-workspace/default/client.json
 ```
 
-Файл создаётся с правами 0600 в POSIX. На Windows оператор отдельно ограничивает доступ ACL; автоматическая настройка ACL
-инструментом не реализована и Windows-профиль не проверен. Исходный файл из Downloads после проверки
+Файл создаётся с правами 0600 в POSIX. На Windows оператор отдельно
+ограничивает доступ ACL; автоматическая настройка ACL
+инструментом не реализована и Windows-профиль не проверен. Исходный
+файл из Downloads после проверки
 можно удалить или перенести в операторское secret storage.
 
 ## Получение refresh token
 
-Команда `auth` поднимает временный loopback callback на `127.0.0.1`, печатает
-Google authorization URL с PKCE S256 и пытается открыть браузер. Если браузер нельзя открыть
+Команда `auth` поднимает временный loopback callback на `127.0.0.1`,
+печатает
+Google authorization URL с PKCE S256 и пытается открыть браузер. Если
+браузер нельзя открыть
 автоматически:
 
 ```bash
@@ -84,8 +98,13 @@ workspace-recover auth google-workspace \
   --no-browser
 ```
 
-Откройте напечатанный URL в браузере на той же машине, выберите account и подтвердите scopes. `--no-browser` только запрещает автоматическое открытие: callback всё равно приходит на loopback машины, запустившей команду. Браузер другой машины без настроенного проброса порта этот callback не доставит. После
-callback инструмент обменивает authorization code на access/refresh token.
+Откройте напечатанный URL в браузере на той же машине, выберите
+account и подтвердите scopes. `--no-browser` только запрещает
+автоматическое открытие: callback всё равно приходит на loopback
+машины, запустившей команду. Браузер другой машины без настроенного
+проброса порта этот callback не доставит. После
+callback инструмент обменивает authorization code на access/refresh
+token.
 
 Token сохраняется в:
 
@@ -93,7 +112,8 @@ Token сохраняется в:
 ~/.config/workspace-recover/google-workspace/default/token.json
 ```
 
-или под `WORKSPACE_RECOVER_CONFIG_DIR`, аналогично client file. Refresh token
+или под `WORKSPACE_RECOVER_CONFIG_DIR`, аналогично client file.
+Refresh token
 никогда не помещается в backup/handoff.
 
 Проверка:
@@ -104,14 +124,21 @@ workspace-recover auth status --profile default
 
 ## Cloud/CI agent
 
-В headless/cloud среде выполните browser flow один раз на доверенной локальной
-машине. Перенесите `client.json` и `token.json` через secret manager или иной
-авторизованный защищённый канал. Не передавайте их в чат, обычное handoff-письмо
-или папку исходников. Credentials подключённого чат-коннектора не извлекаются.
+В headless/cloud среде выполните browser flow один раз на доверенной
+локальной
+машине. Перенесите `client.json` и `token.json` через secret manager
+или иной
+авторизованный защищённый канал. Не передавайте их в чат, обычное
+handoff-письмо
+или папку исходников. Credentials подключённого чат-коннектора не
+извлекаются.
 
-Provider обновляет `token.json` после refresh; поэтому рабочий каталог должен
-быть доступен для записи. Если secrets смонтированы read-only, скопируйте их в
-отдельный приватный рабочий каталог оператора, не внутрь резервируемого source.
+Provider обновляет `token.json` после refresh; поэтому рабочий каталог
+должен
+быть доступен для записи. Если secrets смонтированы read-only,
+скопируйте их в
+отдельный приватный рабочий каталог оператора, не внутрь
+резервируемого source.
 Пример для Linux с уже существующими файлами в `/run/secrets`:
 
 ```bash
@@ -124,45 +151,70 @@ install -m 600 /run/secrets/wr-token.json "$profile/token.json"
 workspace-recover auth status --profile default
 ```
 
-`install` выше — ручная подготовка с заменой файлов выбранного credential profile,
-не автоматическое действие restore. При долгоживущем запуске храните обновлённый
-профиль в защищённом writable volume: эфемерная копия сама в secret manager не
-синхронизируется. `auth status` проверяет только наличие файлов и сообщает пути;
-доступ к конкретному письму/папке подтверждается реальной provider-операцией.
+`install` выше — ручная подготовка с заменой файлов выбранного
+credential profile,
+не автоматическое действие restore. При долгоживущем запуске храните
+обновлённый
+профиль в защищённом writable volume: эфемерная копия сама в secret
+manager не
+синхронизируется. `auth status` проверяет только наличие файлов и
+сообщает пути;
+доступ к конкретному письму/папке подтверждается реальной
+provider-операцией.
 
-Перед началом operator задаёт разрешённую папку Drive и адрес handoff. По ссылке
-не выдаются права: выбранный Google account должен иметь доступ к объектам.
-Автоматической установки или переноса credentials из других продуктов нет.
+Перед началом operator задаёт разрешённую папку Drive и адрес handoff.
+По ссылке
+не выдаются права: выбранный Google account должен иметь доступ к
+объектам.
+Автоматической установки или переноса credentials из других продуктов
+нет.
 
 ## Если refresh token не выдан
 
-Инструмент намеренно запрашивает `access_type=offline` и `prompt=consent`. Если
-Google всё равно не вернул refresh token, отзовите предыдущий доступ приложения
+Инструмент намеренно запрашивает `access_type=offline` и
+`prompt=consent`. Если
+Google всё равно не вернул refresh token, отзовите предыдущий доступ
+приложения
 в
-Google account, затем повторите authorization. Tool завершит auth ошибкой вместо
+Google account, затем повторите authorization. Tool завершит auth
+ошибкой вместо
 сохранения неполного credential profile.
 
 
 ## Срок действия, ошибки доступа и границы проверки
 
-Для External/Testing Google выдаёт refresh token со сроком семь дней, кроме
-исключения для базовых identity-scopes. Перечисленные здесь Drive/Gmail scopes
-под это исключение не попадают. Перевод статуса публикации сам по себе не отменяет
-требования Google к проверке приложения и не восстанавливает уже отозванный token.
-Refresh token также может стать недействительным после отзыва доступа или смены
-пароля при Gmail scopes. Повторная авторизация — действие оператора, не способ
+Для External/Testing Google выдаёт refresh token со сроком семь дней,
+кроме
+исключения для базовых identity-scopes. Перечисленные здесь
+Drive/Gmail scopes
+под это исключение не попадают. Перевод статуса публикации сам по себе
+не отменяет
+требования Google к проверке приложения и не восстанавливает уже
+отозванный token.
+Refresh token также может стать недействительным после отзыва доступа
+или смены
+пароля при Gmail scopes. Повторная авторизация — действие оператора,
+не способ
 обойти отказ в доступе.
 
-При `admin_policy_enforced` требуется разрешение Workspace administrator;
-при `redirect_uri_mismatch` проверьте client type и loopback redirect. Нельзя
-заменять flow устаревшим OOB-копированием кода. Полный Drive scope текущего адаптера
-шире доступа к одной папке: folder check ограничивает выбор файла приложением,
+При `admin_policy_enforced` требуется разрешение Workspace
+administrator;
+при `redirect_uri_mismatch` проверьте client type и loopback redirect.
+Нельзя
+заменять flow устаревшим OOB-копированием кода. Полный Drive scope
+текущего адаптера
+шире доступа к одной папке: folder check ограничивает выбор файла
+приложением,
 но не сужает выданный Google OAuth scope.
 
-Путь пользователя, application password Gmail и service-account key не заменяют
-эту пару OAuth client/token. В текущей поставке поддержан user OAuth; service-account
-domain-wide delegation не реализован. Проверки с локальными transport-fixtures и
-connector-assisted скачиванием не означают успешный direct OAuth end-to-end.
+Путь пользователя, application password Gmail и service-account key не
+заменяют
+эту пару OAuth client/token. В текущей поставке поддержан user OAuth;
+service-account
+domain-wide delegation не реализован. Проверки с локальными
+transport-fixtures и
+connector-assisted скачиванием не означают успешный direct OAuth
+end-to-end.
 
 Официальные справочники Google:
 
@@ -173,10 +225,15 @@ connector-assisted скачиванием не означают успешный
 
 ## API и проверка доступа
 
-Gmail использует `/gmail/v1/`, Drive — `/drive/v3/`; собственные документы WR —
-`/v3`. Не меняйте Google API URL при выборе версии документа WR. Наличие token
-или результат `auth status` не подтверждает доступ: проверьте фактическую нужную
-операцию в своей среде и сохраните её ответ. Не публикуйте credentials в отчётах.
+Gmail использует `/gmail/v1/`, Drive — `/drive/v3/`; собственные
+документы WR —
+`/v3`. Не меняйте Google API URL при выборе версии документа WR.
+Наличие token
+или результат `auth status` не подтверждает доступ: проверьте
+фактическую нужную
+операцию в своей среде и сохраните её ответ. Не публикуйте credentials
+в отчётах.
 
-[Контракт Gmail messages.get](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/get) ·
+[Контракт Gmail messages.get](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/get)
+·
 [Загрузка в Drive](https://developers.google.com/workspace/drive/api/guides/manage-uploads).
